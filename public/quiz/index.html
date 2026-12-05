@@ -18,12 +18,14 @@
   .sub{color:var(--mut);margin-top:0}
   label{display:block;text-align:left;font-weight:600;margin:14px 0 6px;color:var(--mut)}
   input,textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#00000040;color:#fff;font-size:1rem;font-family:inherit}
-  textarea{resize:vertical;min-height:56px}
+  textarea{resize:vertical;min-height:70px}
   input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
   .btn{background:var(--acc);color:#0a1f5c;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer;white-space:nowrap}
   .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.ghost{background:transparent;color:#fff;border:1px solid var(--line)}
   .btn.big{width:100%;margin-top:16px;padding:15px;font-size:1.1rem}
+  .btn.flag{background:transparent;color:#ffb3ab;border:1px solid #e74c3c88}
+  .btn.flag.on{background:#e74c3c;color:#fff}
   .row{display:flex;gap:10px;align-items:center}
   .or{color:var(--mut);margin:16px 0}
   .code-input{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
@@ -33,62 +35,76 @@
   .pl{padding:12px;border-radius:12px;background:#00000030;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
   .pl.empty{color:var(--mut);border-style:dashed;justify-content:center}
   .tag{font-size:.75rem;padding:2px 8px;border-radius:99px;background:#ffffff22}
-  .tag.ok{background:#2ecc7155} .tag.off{background:#e74c3c55}
-  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--mut);font-size:.9rem}
-  .qblock{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px;background:#00000025}
-  .qblock h3{margin:0 0 8px}
+  .tag.off{background:#e74c3c55}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mode{padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:#00000030;color:#fff;cursor:pointer;text-align:center;font:inherit}
+  .mode b{display:block;font-size:1.6rem;color:var(--acc)}
+  .mode.on{border-color:var(--acc);background:#ffd60a22}
+  .mode:disabled{cursor:default}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--mut);font-size:.9rem;gap:10px}
   .choice-in{display:flex;gap:8px;align-items:center;margin-top:8px}
-  .choice-in input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--ok)}
-  .dot{color:#fff;width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:.9rem}
+  .choice-in input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+  .dot{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:.9rem;color:#fff}
   .hint{color:var(--mut);font-size:.85rem;margin-top:6px}
   .timer{height:12px;background:#00000040;border-radius:99px;overflow:hidden;margin:12px 0}
-  .timer>div{height:100%;background:linear-gradient(90deg,var(--ok),#f1c40f,var(--bad));background-size:300% 100%;transition:width .1s linear}
+  .timer>div{height:100%;background:var(--acc);transition:width .1s linear}
   .qtext{font-size:1.5rem;font-weight:700;margin:16px 0;text-align:center;word-wrap:break-word}
   .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .ans{border:0;border-radius:14px;padding:18px 14px;font-size:1.1rem;font-weight:700;color:#fff;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center;min-height:76px;word-break:break-word}
+  .ans{border:0;border-radius:14px;padding:18px 14px;font-size:1.1rem;font-weight:700;color:#fff;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center;min-height:76px;word-break:break-word;font-family:inherit}
   .ans:disabled{cursor:default}
-  .ans.dim{opacity:.3} .ans.picked{outline:4px solid #fff}
-  .ans .who{display:block;font-size:.8rem;font-weight:500;opacity:.9;margin-top:4px}
+  .ans .box{width:26px;height:26px;border-radius:7px;border:3px solid #fff;flex:none;display:grid;place-items:center;font-size:.9rem}
+  .ans.sel{outline:4px solid var(--acc);box-shadow:0 0 18px #ffd60a88}
+  .ans.sel .box{background:#fff;color:#0a1f5c}
+  .ans.dim{opacity:.3}
+  .ans .who{display:block;font-size:.8rem;font-weight:500;opacity:.95;margin-top:4px}
   .ans.good{outline:4px solid #fff;box-shadow:0 0 22px #2ecc71}
   .big-sec{font-size:2rem;font-weight:800;text-align:center}
   .score{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:#00000030;margin-top:8px}
+  .score.me{border:1px solid var(--acc)}
   .gain{color:var(--ok);font-weight:700;margin-left:8px}
   .podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:20px 0}
   .pod{flex:1;max-width:160px;text-align:center}
   .pod .bar{border-radius:12px 12px 0 0;background:var(--acc);color:#0a1f5c;font-weight:800;font-size:1.6rem;display:grid;place-items:center}
   .pod .nm{font-weight:700;margin-bottom:6px;word-break:break-word}
-  .intro{font-size:2.4rem;font-weight:800;margin:40px 0 10px}
-  .pop{animation:pop .4s ease}
-  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
-  @media(max-width:520px){.answers,.players{grid-template-columns:1fr}.code{font-size:2.3rem}}
+  .wait{font-size:1.8rem;font-weight:800;margin:30px 0 10px}
+  .dots::after{content:'';animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .actions .btn{flex:1}
+  @media(max-width:520px){.answers,.players{grid-template-columns:1fr}.code{font-size:2.3rem}.mode b{font-size:1.3rem}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
+{
 /* ===================== CONFIG ===================== */
-const PREFIX = 'quizpotes-v1-';   // préfixe des identifiants PeerJS (change-le si tu forkes)
+const PREFIX = 'quizpotes-v2-';   // préfixe des salles PeerJS
 const MAX_PLAYERS = 4;
-const REVEAL_MS = 6000, INTRO_MS = 3500;
+const ANSWER_MS = 30000;          // 30 s pour répondre
+const REVEAL_MS = 6000;
+const MODES = { rapide:{ label:'Partie rapide', n:4 }, normale:{ label:'Partie normale', n:10 }, lente:{ label:'Partie lente', n:20 } };
 const COLORS = ['#e63946', '#3a86ff', '#e0a800', '#2a9d5c'];
 const SHAPES = ['▲', '◆', '●', '■'];
 
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
+const pts = n => n + ' point' + (Math.abs(n) > 1 ? 's' : '');
 
 /* ===================== ÉTAT LOCAL ===================== */
 let peer = null, isHost = false, myId = null, hostConn = null, session = 0;
-let S = null;              // dernier état reçu de l'hôte
-let screenKey = null;      // écran actuellement affiché
-let deadline = 0, totalMs = 1;
-let myAnswer = null;
-const conns = {};          // (hôte) id -> connexion
-let H = freshHost();       // (hôte) état complet de la partie
+let S = null, screenKey = null, deadline = 0, totalMs = 1;
+let mySel = new Set(), myDone = false, myVote = false;
+const conns = {};
+let H = freshHost();
 
 function freshHost() {
-  return { code:'', players:[], phase:'lobby', settings:{ time:20, nq:3 },
-           seq:[], step:-1, answers:{}, gains:{}, qStart:0, qEnd:0, revealEnd:0, timer:null };
+  return { code:'', players:[], phase:'lobby', mode:'normale', seq:[], step:-1, q:null,
+           answers:{}, votes:{}, skipped:false, gains:{}, qEnd:0, revealEnd:0, timer:null };
 }
 
 /* ===================== ACCUEIL ===================== */
@@ -99,7 +115,7 @@ function showHome(msg) {
   $app.innerHTML = `
     <div class="card center pop">
       <h1>🧠 Quiz entre potes</h1>
-      <p class="sub">Chacun écrit son quiz, les autres y répondent. 2 à 4 joueurs.</p>
+      <p class="sub">Chacun son tour, un joueur écrit une question et les autres ont 30 secondes pour répondre. De 2 à 4 joueurs.</p>
       ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
       <label for="name">Ton pseudo</label>
       <input id="name" maxlength="16" placeholder="Ex : Lina" value="${esc(saved)}">
@@ -137,7 +153,7 @@ function leave(msg) {
   showHome(msg);
 }
 
-/* ===================== CRÉER (HÔTE) ===================== */
+/* ===================== HÔTE ===================== */
 function genCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = '';
   for (let i = 0; i < 5; i++) c += a[Math.floor(Math.random() * a.length)];
@@ -145,8 +161,7 @@ function genCode() {
 }
 
 function createGame(name, tries = 0) {
-  const my = ++session;
-  const code = genCode();
+  const my = ++session, code = genCode();
   showLoading('Création de la salle…');
   peer = new Peer(PREFIX + code);
   let opened = false;
@@ -154,11 +169,16 @@ function createGame(name, tries = 0) {
     if (my !== session) return;
     opened = true; isHost = true; myId = id;
     H = freshHost(); H.code = code;
-    H.players = [{ id, name, score:0, quiz:null, connected:true }];
+    H.players = [{ id, name, score:0, connected:true }];
     history.replaceState(null, '', location.pathname + '?code=' + code);
     broadcast();
   });
-  peer.on('connection', c => { if (my === session) setupHostConn(c); });
+  peer.on('connection', c => {
+    if (my !== session) return;
+    c.on('data', m => hostHandle(c.peer, m, c));
+    c.on('close', () => playerLeft(c.peer));
+    c.on('error', () => playerLeft(c.peer));
+  });
   peer.on('disconnected', () => { if (my === session && peer && !peer.destroyed) peer.reconnect(); });
   peer.on('error', e => {
     if (my !== session) return;
@@ -168,11 +188,8 @@ function createGame(name, tries = 0) {
   });
 }
 
-function setupHostConn(c) {
-  c.on('data', m => hostHandle(c.peer, m, c));
-  c.on('close', () => playerLeft(c.peer));
-  c.on('error', () => playerLeft(c.peer));
-}
+const curAuthor = () => H.seq[H.step] && H.seq[H.step].author;
+const answerers = () => H.players.filter(p => p.connected && p.id !== curAuthor());
 
 function hostHandle(id, m, conn) {
   if (!m || typeof m !== 'object') return;
@@ -180,69 +197,97 @@ function hostHandle(id, m, conn) {
   switch (m.t) {
     case 'join': {
       if (H.phase !== 'lobby') return reject(conn, 'La partie a déjà commencé.');
-      if (H.players.length >= MAX_PLAYERS) return reject(conn, 'La salle est pleine (4 joueurs max).');
+      if (H.players.length >= MAX_PLAYERS) return reject(conn, 'La salle est pleine (4 joueurs maximum).');
       if (p) return;
       let name = String(m.name || '').trim().slice(0, 16) || 'Joueur';
       if (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + ' ' + (H.players.length + 1);
-      H.players.push({ id, name, score:0, quiz:null, connected:true });
+      H.players.push({ id, name, score:0, connected:true });
       conns[id] = conn;
-      broadcast();
-      break;
-    }
-    case 'settings':
-      if (id !== myId || H.phase !== 'lobby') return;
-      H.settings.time = clamp(+m.time, 5, 120, 20);
-      H.settings.nq = clamp(+m.nq, 1, 10, 3);
       broadcast(); break;
-    case 'start':
-      if (id !== myId || H.phase !== 'lobby' || H.players.length < 2) return;
-      H.players.forEach(x => { x.quiz = null; x.score = 0; });
-      H.phase = 'create'; broadcast(); break;
-    case 'quiz': {
-      if (H.phase !== 'create' || !p) return;
-      const q = cleanQuiz(m.quiz);
-      if (!q) return;
-      p.quiz = q; broadcast(); checkAllSubmitted(); break;
     }
-    case 'unsubmit':
-      if (H.phase !== 'create' || !p) return;
-      p.quiz = null; broadcast(); break;
-    case 'answer': {
-      if (H.phase !== 'question' || !p) return;
-      const st = H.seq[H.step];
-      if (id === st.author || id in H.answers) return;
-      const nChoices = getQ(st).choices.length;
-      const choice = m.choice | 0;
-      if (choice < 0 || choice >= nChoices) return;
-      H.answers[id] = { choice, t: Date.now() - H.qStart };
+    case 'mode':
+      if (id !== myId || H.phase !== 'lobby' || !MODES[m.mode]) return;
+      H.mode = m.mode; broadcast(); break;
+    case 'start': {
+      if (id !== myId || H.phase !== 'lobby' || H.players.length < 2) return;
+      H.players.forEach(x => x.score = 0);
+      H.seq = [];
+      for (let r = 0; r < MODES[H.mode].n; r++) for (const pl of H.players) H.seq.push({ author:pl.id, round:r });
+      H.step = -1; nextTurn(); break;
+    }
+    case 'question': {
+      if (H.phase !== 'write' || id !== curAuthor()) return;
+      const q = cleanQ(m.q); if (!q) return;
+      H.q = q; H.answers = {}; H.votes = {}; H.skipped = false;
+      H.phase = 'question'; H.qEnd = Date.now() + ANSWER_MS;
       broadcast();
-      if (allAnswered()) endQuestion();
+      if (!answerers().length) return endQuestion();
+      H.timer = setTimeout(endQuestion, ANSWER_MS + 250);
       break;
+    }
+    case 'answer': {
+      if (H.phase !== 'question' || !p || id === curAuthor() || id in H.answers) return;
+      const a = [...new Set((Array.isArray(m.choices) ? m.choices : []).map(x => x | 0))]
+        .filter(x => x >= 0 && x < H.q.choices.length).sort();
+      if (!a.length) return;
+      H.answers[id] = a; broadcast(); checkDone(); break;
+    }
+    case 'vote': {
+      if (H.phase !== 'question' || !p || id === curAuthor()) return;
+      if (m.on) H.votes[id] = true; else delete H.votes[id];
+      broadcast(); checkDone(); break;
     }
     case 'replay':
       if (id !== myId || H.phase !== 'end') return;
       H.players = H.players.filter(x => x.connected);
-      H.players.forEach(x => { x.score = 0; x.quiz = null; });
+      H.players.forEach(x => x.score = 0);
       H.phase = 'lobby'; H.seq = []; H.step = -1;
       broadcast(); break;
   }
 }
 
 function reject(conn, msg) { if (conn) { conn.send({ t:'error', msg }); setTimeout(() => conn.close(), 400); } }
-function clamp(v, lo, hi, def) { return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def; }
 
-function cleanQuiz(qz) {
-  if (!Array.isArray(qz) || qz.length !== H.settings.nq) return null;
-  const out = [];
-  for (const q of qz) {
-    if (!q || typeof q.text !== 'string' || !Array.isArray(q.choices)) return null;
-    const text = q.text.trim().slice(0, 200);
-    const choices = q.choices.map(c => String(c).trim().slice(0, 80)).filter(Boolean).slice(0, 4);
-    const correct = q.correct | 0;
-    if (!text || choices.length < 2 || correct < 0 || correct >= choices.length) return null;
-    out.push({ text, choices, correct });
+function cleanQ(q) {
+  if (!q || typeof q.text !== 'string' || !Array.isArray(q.choices) || !Array.isArray(q.correct)) return null;
+  const text = q.text.trim().slice(0, 200);
+  const choices = q.choices.map(c => String(c).trim().slice(0, 80));
+  if (!text || choices.length < 2 || choices.length > 4 || choices.some(c => !c)) return null;
+  const correct = [...new Set(q.correct.map(x => x | 0))].filter(x => x >= 0 && x < choices.length).sort();
+  if (!correct.length) return null;
+  return { text, choices, correct };
+}
+
+function checkDone() {
+  const list = answerers();
+  if (!list.length) return endQuestion();
+  // tous les autres ont contesté -> question annulée
+  if (list.every(pl => H.votes[pl.id])) return endQuestion(true);
+  if (list.every(pl => pl.id in H.answers || H.votes[pl.id])) endQuestion();
+}
+
+function endQuestion(skip = false) {
+  if (H.phase !== 'question') return;
+  clearTimeout(H.timer);
+  H.skipped = skip; H.gains = {};
+  const good = H.q.correct.join(',');
+  for (const pl of H.players) {
+    if (pl.id === curAuthor()) continue;
+    let g = 0;
+    if (skip) g = pl.connected ? 1 : 0;
+    else if (H.answers[pl.id] && H.answers[pl.id].join(',') === good) g = 1;
+    H.gains[pl.id] = g; pl.score += g;
   }
-  return out;
+  H.phase = 'reveal'; H.revealEnd = Date.now() + REVEAL_MS;
+  broadcast();
+  H.timer = setTimeout(nextTurn, REVEAL_MS);
+}
+
+function nextTurn() {
+  clearTimeout(H.timer);
+  do { H.step++; } while (H.step < H.seq.length && !(H.players.find(p => p.id === H.seq[H.step].author) || {}).connected);
+  if (H.step >= H.seq.length || H.players.filter(p => p.connected).length < 2) { H.phase = 'end'; broadcast(); return; }
+  H.phase = 'write'; H.q = null; broadcast();
 }
 
 function playerLeft(id) {
@@ -252,80 +297,27 @@ function playerLeft(id) {
   if (H.phase === 'lobby') H.players = H.players.filter(x => x.id !== id);
   else p.connected = false;
   broadcast();
-  if (H.phase === 'create') checkAllSubmitted();
-  if (H.phase === 'question' && allAnswered()) endQuestion();
-}
-
-function checkAllSubmitted() {
-  const act = H.players.filter(p => p.connected);
-  if (act.length && act.every(p => p.quiz)) startGame();
-}
-
-function startGame() {
-  H.seq = [];
-  for (const p of H.players) if (p.quiz) p.quiz.forEach((_, qi) => H.seq.push({ author:p.id, qi }));
-  H.step = -1;
-  nextStep();
-}
-
-function getQ(st) { return H.players.find(p => p.id === st.author).quiz[st.qi]; }
-
-function nextStep() {
-  clearTimeout(H.timer);
-  H.step++;
-  if (H.step >= H.seq.length) { H.phase = 'end'; broadcast(); return; }
-  if (H.seq[H.step].qi === 0) { H.phase = 'intro'; broadcast(); H.timer = setTimeout(startQuestion, INTRO_MS); }
-  else startQuestion();
-}
-
-function startQuestion() {
-  H.phase = 'question'; H.answers = {};
-  H.qStart = Date.now(); H.qEnd = H.qStart + H.settings.time * 1000;
-  broadcast();
-  if (allAnswered()) return endQuestion();
-  H.timer = setTimeout(endQuestion, H.settings.time * 1000 + 250);
-}
-
-function allAnswered() {
-  const st = H.seq[H.step];
-  return H.players.filter(p => p.connected && p.id !== st.author).every(p => p.id in H.answers);
-}
-
-function endQuestion() {
-  if (H.phase !== 'question') return;
-  clearTimeout(H.timer);
-  const q = getQ(H.seq[H.step]);
-  const T = H.settings.time * 1000;
-  H.gains = {};
-  for (const [id, a] of Object.entries(H.answers)) {
-    // Bonne réponse = 500 pts + jusqu'à 500 pts de bonus de rapidité
-    const g = a.choice === q.correct ? 500 + Math.round(500 * Math.max(0, 1 - a.t / T)) : 0;
-    H.gains[id] = g;
-    const p = H.players.find(x => x.id === id); if (p) p.score += g;
-  }
-  H.phase = 'reveal'; H.revealEnd = Date.now() + REVEAL_MS;
-  broadcast();
-  H.timer = setTimeout(nextStep, REVEAL_MS);
+  if (H.phase === 'write' && id === curAuthor()) nextTurn();
+  else if (H.phase === 'question') { if (id === curAuthor()) endQuestion(); else checkDone(); }
+  else if (H.phase !== 'lobby' && H.phase !== 'end' && H.players.filter(x => x.connected).length < 2) { clearTimeout(H.timer); H.phase = 'end'; broadcast(); }
 }
 
 function publicState() {
-  const s = { code:H.code, hostId:myId, phase:H.phase, settings:{ ...H.settings },
-    players: H.players.map(p => ({ id:p.id, name:p.name, score:p.score, submitted:!!p.quiz, connected:p.connected })) };
-  if (['intro', 'question', 'reveal'].includes(H.phase)) {
-    const st = H.seq[H.step];
-    const author = H.players.find(p => p.id === st.author);
-    const q = author.quiz[st.qi];
-    s.cur = { key:H.step, author:st.author, authorName:author.name, qi:st.qi, qTotal:author.quiz.length };
-    if (H.phase !== 'intro') { s.cur.text = q.text; s.cur.choices = q.choices; }
+  const s = { code:H.code, hostId:myId, phase:H.phase, mode:H.mode,
+    players: H.players.map(p => ({ id:p.id, name:p.name, score:p.score, connected:p.connected })) };
+  if (['write', 'question', 'reveal'].includes(H.phase)) {
+    const st = H.seq[H.step], a = H.players.find(p => p.id === st.author);
+    s.cur = { key:H.step, author:st.author, authorName:a.name, round:st.round + 1, rounds:MODES[H.mode].n,
+              turn:H.step + 1, turns:H.seq.length };
+    if (H.q) { s.cur.text = H.q.text; s.cur.choices = H.q.choices; }
+    s.cur.votes = Object.keys(H.votes).length;
+    s.cur.voters = answerers().length;
     if (H.phase === 'question') {
       s.cur.remaining = Math.max(0, H.qEnd - Date.now());
-      s.cur.total = H.settings.time * 1000;
-      s.cur.answered = Object.keys(H.answers);
+      s.cur.done = answerers().filter(p => p.id in H.answers).map(p => p.id);
     }
     if (H.phase === 'reveal') {
-      s.cur.correct = q.correct;
-      s.cur.picks = Object.fromEntries(Object.entries(H.answers).map(([id, a]) => [id, a.choice]));
-      s.cur.gains = H.gains;
+      s.cur.correct = H.q.correct; s.cur.picks = H.answers; s.cur.gains = H.gains; s.cur.skipped = H.skipped;
       s.cur.remaining = Math.max(0, H.revealEnd - Date.now());
     }
   }
@@ -338,7 +330,7 @@ function broadcast() {
   onState(s);
 }
 
-/* ===================== REJOINDRE (CLIENT) ===================== */
+/* ===================== CLIENT ===================== */
 function joinGame(name, code) {
   const my = ++session;
   showLoading('Connexion à la salle ' + code + '…');
@@ -374,32 +366,45 @@ function onState(s) {
 
 const me = () => S.players.find(p => p.id === myId);
 const amHost = () => S.hostId === myId;
+const isAuthor = () => S.cur && S.cur.author === myId;
 
-function topbar() {
-  return `<div class="topbar"><span>Salle <b>${esc(S.code)}</b> · ${esc(me() ? me().name : '')}</span>
-          <button class="btn ghost" onclick="if(confirm('Quitter la partie ?')) leave()">Quitter</button></div>`;
+function topbar(extra = '') {
+  return `<div class="topbar"><span>Salle <b>${esc(S.code)}</b> · ${esc(me() ? me().name : '')}${extra}</span>
+          <button class="btn ghost" id="quit">Quitter</button></div>`;
+}
+function bindQuit() {
+  const b = $('quit'); if (!b) return;
+  b.onclick = () => { if (b.dataset.sure) leave(); else { b.dataset.sure = 1; b.textContent = 'Sûr ? Clique encore'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Quitter'; } }, 3000); } };
+}
+function turnInfo(c) { return ` · tour ${c.round}/${c.rounds}`; }
+
+function board(s, gains) {
+  const r = [...s.players].sort((a, b) => b.score - a.score);
+  return r.map((p, i) => `<div class="score ${p.id === myId ? 'me' : ''}"><span>${i + 1}. ${esc(p.name)}${p.connected ? '' : ' <span class="tag off">parti</span>'}</span>
+    <span>${pts(p.score)}${gains && gains[p.id] ? `<span class="gain">+${gains[p.id]}</span>` : ''}</span></div>`).join('');
 }
 
 function mount(s) {
-  ({ lobby:mountLobby, create:mountCreate, intro:mountIntro, question:mountQuestion, reveal:mountReveal, end:mountEnd })[s.phase](s);
+  ({ lobby:mountLobby, write:mountWrite, question:mountQuestion, reveal:mountReveal, end:mountEnd })[s.phase](s);
+  bindQuit();
 }
 function update(s) {
-  if (s.phase === 'lobby') mountLobby(s);
-  else if (s.phase === 'create') renderCreateStatus(s);
+  if (s.phase === 'lobby') { mountLobby(s); bindQuit(); }
+  else if (s.phase === 'write' && !isAuthor()) { mountWrite(s); bindQuit(); }
   else if (s.phase === 'question') updateQuestion(s);
 }
 
 /* ---------- Salon ---------- */
 function mountLobby(s) {
   const link = location.origin + location.pathname + '?code=' + s.code;
+  const host = amHost();
   const slots = [];
   for (let i = 0; i < MAX_PLAYERS; i++) {
     const p = s.players[i];
     slots.push(p ? `<div class="pl"><span>${esc(p.name)}${p.id === myId ? ' (toi)' : ''}</span>${p.id === s.hostId ? '<span class="tag">hôte</span>' : ''}</div>`
                  : `<div class="pl empty">En attente…</div>`);
   }
-  const opt = (arr, v, f) => arr.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${f(x)}</option>`).join('');
-  const host = amHost();
+  const n = s.players.length, per = MODES[s.mode].n;
   $app.innerHTML = topbar() + `
     <div class="card center pop">
       <div class="sub">Code de la salle</div>
@@ -408,129 +413,128 @@ function mountLobby(s) {
       <div class="players">${slots.join('')}</div>
     </div>
     <div class="card">
-      <h2>Réglages</h2>
-      <div class="row">
-        <div style="flex:1"><label>Temps par question</label>
-          <select id="time" ${host ? '' : 'disabled'}>${opt([5,10,15,20,30,45,60], s.settings.time, x => x + ' secondes')}</select></div>
-        <div style="flex:1"><label>Questions par joueur</label>
-          <select id="nq" ${host ? '' : 'disabled'}>${opt([1,2,3,4,5,6,7,8,9,10], s.settings.nq, x => x + ' question' + (x > 1 ? 's' : ''))}</select></div>
-      </div>
+      <h2>Type de partie</h2>
+      <div class="modes">${Object.entries(MODES).map(([k, m]) => `
+        <button class="mode ${s.mode === k ? 'on' : ''}" data-m="${k}" ${host ? '' : 'disabled'}>
+          <b>${m.n}</b>${m.label.replace('Partie ', '')}<div class="hint">question${m.n > 1 ? 's' : ''} chacun</div></button>`).join('')}</div>
+      <p class="hint">Chacun son tour, un joueur écrit une question à choix multiple et les autres ont 30 secondes pour répondre.
+        Il faut cocher <b>toutes</b> les bonnes réponses, et seulement elles, pour gagner 1 point.
+        Si tous les autres joueurs contestent une question, elle est annulée et chacun d'eux gagne 1 point.
+        ${n >= 2 ? `<br>Avec ${n} joueurs, la partie fait ${n * per} questions.` : ''}</p>
       ${host
-        ? `<button class="btn big" id="start" ${s.players.length < 2 ? 'disabled' : ''}>${s.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Lancer : chacun écrit son quiz ✍️'}</button>`
+        ? `<button class="btn big" id="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Il faut au moins 2 joueurs' : 'Lancer la partie 🚀'}</button>`
         : `<p class="sub center" style="margin-top:16px">En attente que l'hôte lance la partie…</p>`}
     </div>`;
   $('copy').onclick = async () => {
     try { await navigator.clipboard.writeText(link); $('copy').textContent = '✅ Lien copié !'; }
-    catch { prompt('Copie ce lien :', link); }
+    catch { $('copy').textContent = link; }
   };
   if (host) {
-    const send = () => sendToHost({ t:'settings', time:+$('time').value, nq:+$('nq').value });
-    $('time').onchange = send; $('nq').onchange = send;
+    document.querySelectorAll('.mode').forEach(b => b.onclick = () => sendToHost({ t:'mode', mode:b.dataset.m }));
     $('start').onclick = () => sendToHost({ t:'start' });
   }
 }
 
-/* ---------- Création du quiz ---------- */
-function mountCreate(s) {
-  const n = s.settings.nq;
-  let blocks = '';
-  for (let i = 0; i < n; i++) {
-    let ch = '';
-    for (let j = 0; j < 4; j++) ch += `
-      <div class="choice-in">
-        <div class="dot" style="background:${COLORS[j]}">${SHAPES[j]}</div>
-        <input class="c" data-q="${i}" data-c="${j}" maxlength="80" placeholder="Réponse ${j + 1}${j > 1 ? ' (facultative)' : ''}">
-        <input type="radio" name="ok${i}" value="${j}" title="Bonne réponse" ${j === 0 ? 'checked' : ''}>
-      </div>`;
-    blocks += `<div class="qblock"><h3>Question ${i + 1}</h3>
-      <textarea class="qt" data-q="${i}" maxlength="200" placeholder="Écris ta question…"></textarea>${ch}</div>`;
+/* ---------- Écriture d'une question (tour d'un joueur) ---------- */
+function mountWrite(s) {
+  const c = s.cur;
+  if (!isAuthor()) {
+    $app.innerHTML = topbar(turnInfo(c)) + `
+      <div class="card center pop">
+        <div class="wait dots">${esc(c.authorName)} écrit sa question</div>
+        <p class="sub">Prépare-toi, tu auras 30 secondes pour répondre.</p>
+      </div>
+      <div class="card"><h2>Classement</h2>${board(s)}</div>`;
+    return;
   }
-  $app.innerHTML = topbar() + `
-    <div class="card pop">
-      <h2>✍️ Écris ton quiz</h2>
-      <p class="sub">${n} question${n > 1 ? 's' : ''}, 2 à 4 réponses chacune. Coche le rond ✅ à droite de la bonne réponse.
-      Les autres auront <b>${s.settings.time} s</b> pour répondre.</p>
-      <div id="form">${blocks}</div>
-      <div id="formerr"></div>
-      <button class="btn big" id="submit">Valider mon quiz</button>
-    </div>
-    <div class="card" id="status"></div>`;
-  $('submit').onclick = () => {
-    if (me() && me().submitted) return sendToHost({ t:'unsubmit' });
-    const quiz = [], errs = [];
-    for (let i = 0; i < n; i++) {
-      const text = document.querySelector(`.qt[data-q="${i}"]`).value.trim();
-      const raw = [...document.querySelectorAll(`.c[data-q="${i}"]`)].map(x => x.value.trim());
-      const ok = +document.querySelector(`input[name="ok${i}"]:checked`).value;
-      if (!text) { errs.push(`Question ${i + 1} : écris la question.`); continue; }
-      if (!raw[ok]) { errs.push(`Question ${i + 1} : la bonne réponse cochée est vide.`); continue; }
-      const choices = [], map = {};
-      raw.forEach((c, j) => { if (c) { map[j] = choices.length; choices.push(c); } });
-      if (choices.length < 2) { errs.push(`Question ${i + 1} : il faut au moins 2 réponses.`); continue; }
-      quiz.push({ text, choices, correct: map[ok] });
-    }
-    $('formerr').innerHTML = errs.length ? `<div class="err">${errs.map(esc).join('<br>')}</div>` : '';
-    if (!errs.length) sendToHost({ t:'quiz', quiz });
-  };
-  renderCreateStatus(s);
-}
-
-function renderCreateStatus(s) {
-  const mine = me() && me().submitted;
-  $('form').querySelectorAll('input,textarea').forEach(el => el.disabled = mine);
-  $('submit').textContent = mine ? '✏️ Modifier mon quiz' : 'Valider mon quiz';
-  $('submit').className = mine ? 'btn big ghost' : 'btn big';
-  $('status').innerHTML = `<h2>Qui est prêt ?</h2>` + s.players.map(p => `
-    <div class="score"><span>${esc(p.name)}${p.id === myId ? ' (toi)' : ''}</span>
-    ${!p.connected ? '<span class="tag off">parti</span>' : p.submitted ? '<span class="tag ok">prêt ✔</span>' : '<span class="tag">écrit…</span>'}</div>`).join('')
-    + `<p class="hint">La partie démarre automatiquement quand tout le monde a validé.</p>`;
-}
-
-/* ---------- Intro d'un quiz ---------- */
-function mountIntro(s) {
-  const mineQuiz = s.cur.author === myId;
-  $app.innerHTML = topbar() + `
-    <div class="card center pop">
-      <div class="intro">Le quiz de ${esc(s.cur.authorName)} !</div>
-      <p class="sub">${s.cur.qTotal} question${s.cur.qTotal > 1 ? 's' : ''} · ${s.settings.time} s chacune</p>
-      <p>${mineQuiz ? "C'est ton quiz : tu ne réponds pas, regarde les autres galérer 😏" : 'Prépare-toi…'}</p>
+  let ch = '';
+  for (let j = 0; j < 4; j++) ch += `
+    <div class="choice-in">
+      <div class="dot" style="background:${COLORS[j]}">${SHAPES[j]}</div>
+      <input class="c" data-c="${j}" maxlength="80" placeholder="Réponse ${j + 1}${j > 1 ? ' (facultative)' : ''}">
+      <input type="checkbox" class="ok" data-c="${j}" title="Bonne réponse">
     </div>`;
+  $app.innerHTML = topbar(turnInfo(c)) + `
+    <div class="card pop">
+      <h2>✍️ C'est ton tour !</h2>
+      <p class="sub">Écris ta question avec 2 à 4 réponses, puis coche ✅ <b>une ou plusieurs</b> bonnes réponses.
+        Les autres devront toutes les trouver.</p>
+      <textarea id="qt" maxlength="200" placeholder="Ta question…"></textarea>
+      ${ch}
+      <div id="formerr"></div>
+      <button class="btn big" id="publish">Publier ma question</button>
+    </div>
+    <div class="card"><h2>Classement</h2>${board(s)}</div>`;
+  $('qt').focus();
+  $('publish').onclick = () => {
+    const text = $('qt').value.trim();
+    const raw = [...document.querySelectorAll('.c')].map(x => x.value.trim());
+    const okRaw = [...document.querySelectorAll('.ok')].map(x => x.checked);
+    const choices = [], correct = [], errs = [];
+    raw.forEach((v, j) => { if (v) { if (okRaw[j]) correct.push(choices.length); choices.push(v); } });
+    if (!text) errs.push('Écris ta question.');
+    if (choices.length < 2) errs.push('Il faut au moins 2 réponses.');
+    if (okRaw.some((o, j) => o && !raw[j])) errs.push('Une case cochée correspond à une réponse vide.');
+    else if (!correct.length) errs.push('Coche au moins une bonne réponse ✅.');
+    $('formerr').innerHTML = errs.length ? `<div class="err">${errs.map(esc).join('<br>')}</div>` : '';
+    if (!errs.length) { $('publish').disabled = true; sendToHost({ t:'question', q:{ text, choices, correct } }); }
+  };
 }
 
 /* ---------- Question ---------- */
 function mountQuestion(s) {
-  myAnswer = null;
-  const c = s.cur, author = c.author === myId;
-  totalMs = c.total; deadline = Date.now() + c.remaining;
-  $app.innerHTML = topbar() + `
+  const c = s.cur, author = isAuthor();
+  mySel = new Set(); myDone = false; myVote = false;
+  totalMs = ANSWER_MS; deadline = Date.now() + c.remaining;
+  $app.innerHTML = topbar(turnInfo(c)) + `
     <div class="card pop">
-      <div class="topbar" style="margin:0"><span>Quiz de <b>${esc(c.authorName)}</b> · question ${c.qi + 1}/${c.qTotal}</span>
-        <span id="answered"></span></div>
+      <div class="topbar" style="margin:0"><span>Question de <b>${esc(c.authorName)}</b></span><span id="answered"></span></div>
       <div class="timer"><div id="tbar" style="width:100%"></div></div>
       <div class="big-sec" id="tsec">${Math.ceil(c.remaining / 1000)}</div>
       <div class="qtext">${esc(c.text)}</div>
-      ${author ? '<p class="sub center">C\'est ta question : tu regardes 👀</p>' : ''}
+      <p class="sub center">${author ? "C'est ta question, tu regardes les autres répondre 👀" : 'Une ou plusieurs bonnes réponses. Coche tout ce qui est juste, puis valide.'}</p>
       <div class="answers">${c.choices.map((ch, i) => `
         <button class="ans" data-i="${i}" style="background:${COLORS[i]}" ${author ? 'disabled' : ''}>
-          <span>${SHAPES[i]}</span><span>${esc(ch)}</span></button>`).join('')}</div>
+          <span class="box">${SHAPES[i]}</span><span>${esc(ch)}</span></button>`).join('')}</div>
+      ${author ? '' : `
+      <div class="actions">
+        <button class="btn" id="validate" disabled>Valider ma réponse</button>
+        <button class="btn flag" id="flag">🚩 Contester</button>
+      </div>
+      <p class="hint" id="flaghint">Question trop dure ou trop perso ? Si tout le monde conteste, elle est annulée et chacun gagne 1 point.</p>`}
+      <p class="hint center" id="votes"></p>
     </div>`;
-  document.querySelectorAll('.ans').forEach(b => b.onclick = () => {
-    if (myAnswer !== null || author) return;
-    myAnswer = +b.dataset.i;
-    sendToHost({ t:'answer', choice: myAnswer });
-    document.querySelectorAll('.ans').forEach(x => {
-      x.disabled = true;
-      x.classList.add(+x.dataset.i === myAnswer ? 'picked' : 'dim');
+  if (!author) {
+    document.querySelectorAll('.ans').forEach(b => b.onclick = () => {
+      if (myDone) return;
+      const i = +b.dataset.i;
+      if (mySel.has(i)) mySel.delete(i); else mySel.add(i);
+      b.classList.toggle('sel', mySel.has(i));
+      b.querySelector('.box').textContent = mySel.has(i) ? '✓' : SHAPES[i];
+      $('validate').disabled = !mySel.size;
     });
-  });
+    $('validate').onclick = () => {
+      if (myDone || !mySel.size) return;
+      myDone = true;
+      sendToHost({ t:'answer', choices:[...mySel] });
+      document.querySelectorAll('.ans').forEach(x => { x.disabled = true; if (!x.classList.contains('sel')) x.classList.add('dim'); });
+      $('validate').disabled = true; $('validate').textContent = '✔ Réponse envoyée';
+    };
+    $('flag').onclick = () => {
+      myVote = !myVote;
+      sendToHost({ t:'vote', on:myVote });
+      $('flag').classList.toggle('on', myVote);
+      $('flag').textContent = myVote ? '🚩 Contestée (annuler)' : '🚩 Contester';
+    };
+  }
   updateQuestion(s);
 }
 
 function updateQuestion(s) {
   const c = s.cur;
   deadline = Date.now() + c.remaining;
-  const need = s.players.filter(p => p.connected && p.id !== c.author).length;
-  const el = $('answered'); if (el) el.textContent = `${c.answered.length}/${need} ont répondu`;
+  const el = $('answered'); if (el) el.textContent = `${c.done.length}/${c.voters} ont répondu`;
+  const v = $('votes'); if (v) v.textContent = c.votes ? `🚩 ${c.votes}/${c.voters} contestation${c.votes > 1 ? 's' : ''}` : '';
 }
 
 /* ---------- Correction ---------- */
@@ -538,53 +542,55 @@ function mountReveal(s) {
   const c = s.cur;
   totalMs = REVEAL_MS; deadline = Date.now() + c.remaining;
   const byChoice = c.choices.map(() => []);
-  for (const [id, ch] of Object.entries(c.picks)) {
-    const p = s.players.find(x => x.id === id); if (p) byChoice[ch].push(p.name);
+  for (const [id, arr] of Object.entries(c.picks)) {
+    const p = s.players.find(x => x.id === id); if (p) arr.forEach(i => byChoice[i] && byChoice[i].push(p.name));
   }
-  let verdict = '';
-  if (c.author === myId) {
-    const good = Object.values(c.picks).filter(x => x === c.correct).length;
-    verdict = `${good} joueur${good > 1 ? 's ont' : ' a'} trouvé ta question.`;
-  } else if (!(myId in c.picks)) verdict = '⏰ Trop tard, pas de réponse !';
-  else verdict = c.picks[myId] === c.correct ? `✅ Bonne réponse ! +${c.gains[myId]} pts` : '❌ Raté !';
+  let verdict;
+  if (c.skipped) verdict = '🚩 Question annulée, tout le monde a contesté ! +1 point pour chacun.';
+  else if (isAuthor()) {
+    const good = Object.values(c.gains).filter(g => g > 0).length;
+    verdict = good ? `${good} joueur${good > 1 ? 's ont' : ' a'} trouvé ta question.` : 'Personne n\'a trouvé ta question 😈';
+  } else if (!(myId in c.picks)) verdict = '⏰ Pas de réponse validée !';
+  else verdict = c.gains[myId] ? '✅ Tout juste ! +1 point' : '❌ Raté ! Il fallait cocher exactement les bonnes réponses.';
 
-  const ranked = [...s.players].sort((a, b) => b.score - a.score);
-  $app.innerHTML = topbar() + `
+  $app.innerHTML = topbar(turnInfo(c)) + `
     <div class="card pop">
+      <div class="sub center">Question de <b>${esc(c.authorName)}</b></div>
       <div class="qtext">${esc(c.text)}</div>
-      <div class="answers">${c.choices.map((ch, i) => `
-        <div class="ans ${i === c.correct ? 'good' : 'dim'}" style="background:${COLORS[i]}">
-          <span>${i === c.correct ? '✔' : SHAPES[i]}</span>
-          <span>${esc(ch)}<span class="who">${byChoice[i].length ? byChoice[i].map(esc).join(', ') : '—'}</span></span></div>`).join('')}</div>
+      <div class="answers">${c.choices.map((ch, i) => {
+        const ok = c.correct.includes(i);
+        return `<div class="ans ${ok ? 'good' : 'dim'}" style="background:${COLORS[i]}">
+          <span class="box">${ok ? '✓' : SHAPES[i]}</span>
+          <span>${esc(ch)}<span class="who">${byChoice[i].length ? byChoice[i].map(esc).join(', ') : '—'}</span></span></div>`; }).join('')}</div>
       <h2 class="center" style="margin-top:20px">${verdict}</h2>
     </div>
-    <div class="card"><h2>Classement</h2>
-      ${ranked.map((p, i) => `<div class="score"><span>${i + 1}. ${esc(p.name)}${p.connected ? '' : ' <span class="tag off">parti</span>'}</span>
-        <span>${p.score}${c.gains[p.id] ? `<span class="gain">+${c.gains[p.id]}</span>` : ''}</span></div>`).join('')}
-      <p class="hint center">Suite dans <b id="tsec">${Math.ceil(c.remaining / 1000)}</b> s…</p>
+    <div class="card"><h2>Classement</h2>${board(s, c.gains)}
+      <p class="hint center">${c.turn < c.turns ? 'Tour suivant' : 'Résultats'} dans <b id="tsec">${Math.ceil(c.remaining / 1000)}</b> s…</p>
     </div>`;
 }
 
 /* ---------- Fin ---------- */
 function mountEnd(s) {
   const r = [...s.players].sort((a, b) => b.score - a.score);
+  const rank = p => r.filter(x => x.score > p.score).length; // ex æquo = même place
   const medals = ['🥇', '🥈', '🥉'];
   const order = [r[1], r[0], r[2]].filter(Boolean);
-  const h = p => p === r[0] ? 170 : p === r[1] ? 120 : 85;
+  const h = p => [170, 120, 85][Math.min(rank(p), 2)];
+  const winners = r.filter(p => rank(p) === 0).map(p => p.name);
   $app.innerHTML = topbar() + `
     <div class="card center pop">
-      <h1>🏆 ${esc(r[0].name)} gagne !</h1>
+      <h1>🏆 ${winners.map(esc).join(' et ')} ${winners.length > 1 ? 'gagnent' : 'gagne'} !</h1>
       <div class="podium">${order.map(p => `
-        <div class="pod"><div class="nm">${medals[r.indexOf(p)]} ${esc(p.name)}</div>
+        <div class="pod"><div class="nm">${medals[rank(p)] || ''} ${esc(p.name)}</div>
         <div class="bar" style="height:${h(p)}px">${p.score}</div></div>`).join('')}</div>
-      ${r.map((p, i) => `<div class="score"><span>${i + 1}. ${esc(p.name)}</span><span>${p.score} pts</span></div>`).join('')}
+      ${r.map(p => `<div class="score ${p.id === myId ? 'me' : ''}"><span>${rank(p) + 1}. ${esc(p.name)}</span><span>${pts(p.score)}</span></div>`).join('')}
       ${amHost() ? '<button class="btn big" id="replay">🔁 Rejouer (retour au salon)</button>'
                  : '<p class="sub" style="margin-top:16px">L\'hôte peut relancer une partie.</p>'}
     </div>`;
   if (amHost()) $('replay').onclick = () => sendToHost({ t:'replay' });
 }
 
-/* ---------- Boucle du chrono ---------- */
+/* ---------- Chrono ---------- */
 setInterval(() => {
   const left = Math.max(0, deadline - Date.now());
   const bar = $('tbar'); if (bar) bar.style.width = (left / totalMs * 100) + '%';
@@ -594,6 +600,7 @@ setInterval(() => {
 window.addEventListener('beforeunload', e => { if (isHost && H.phase !== 'lobby' && H.phase !== 'end') { e.preventDefault(); e.returnValue = ''; } });
 
 showHome();
+}
 </script>
 </body>
 </html>
