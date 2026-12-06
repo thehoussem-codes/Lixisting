@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz entre potes</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+  :root{--bg1:#0a1f5c;--bg2:#1e56c8;--card:#ffffff14;--line:#ffd60a44;--txt:#fff;--mut:#cfdcff;--acc:#ffd60a;--ok:#2ecc71;--bad:#e74c3c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);
+       background:radial-gradient(circle at 20% 0%,var(--bg2),var(--bg1) 70%) fixed}
+  #app{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(6px);margin-bottom:16px}
+  .center{text-align:center}
+  h1{margin:.2em 0;font-size:2.2rem}
+  h2{margin:.2em 0 .6em}
+  .sub{color:var(--mut);margin-top:0}
+  label{display:block;text-align:left;font-weight:600;margin:14px 0 6px;color:var(--mut)}
+  input,textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#00000040;color:#fff;font-size:1rem;font-family:inherit}
+  textarea{resize:vertical;min-height:70px}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+  .btn{background:var(--acc);color:#0a1f5c;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer;white-space:nowrap}
+  .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:#fff;border:1px solid var(--line)}
+  .btn.big{width:100%;margin-top:16px;padding:15px;font-size:1.1rem}
+  .btn.flag{background:transparent;color:#ffb3ab;border:1px solid #e74c3c88}
+  .btn.flag.on{background:#e74c3c;color:#fff}
+  .row{display:flex;gap:10px;align-items:center}
+  .or{color:var(--mut);margin:16px 0}
+  .code-input{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
+  .err{background:#e74c3c33;border:1px solid #e74c3c88;padding:10px;border-radius:10px;margin:10px 0}
+  .code{font-size:3rem;letter-spacing:.25em;font-weight:800;color:var(--acc);margin:6px 0}
+  .players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .pl{padding:12px;border-radius:12px;background:#00000030;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .pl.empty{color:var(--mut);border-style:dashed;justify-content:center}
+  .tag{font-size:.75rem;padding:2px 8px;border-radius:99px;background:#ffffff22}
+  .tag.off{background:#e74c3c55}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mode{padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:#00000030;color:#fff;cursor:pointer;text-align:center;font:inherit}
+  .mode b{display:block;font-size:1.6rem;color:var(--acc)}
+  .mode.on{border-color:var(--acc);background:#ffd60a22}
+  .mode:disabled{cursor:default}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--mut);font-size:.9rem;gap:10px}
+  .choice-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .choice-in input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+  .dot{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:.9rem;color:#fff}
+  .hint{color:var(--mut);font-size:.85rem;margin-top:6px}
+  .timer{height:12px;background:#00000040;border-radius:99px;overflow:hidden;margin:12px 0}
+  .timer>div{height:100%;background:var(--acc);transition:width .1s linear}
+  .qtext{font-size:1.5rem;font-weight:700;margin:16px 0;text-align:center;word-wrap:break-word}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ans{border:0;border-radius:14px;padding:18px 14px;font-size:1.1rem;font-weight:700;color:#fff;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center;min-height:76px;word-break:break-word;font-family:inherit}
+  .ans:disabled{cursor:default}
+  .ans .box{width:26px;height:26px;border-radius:7px;border:3px solid #fff;flex:none;display:grid;place-items:center;font-size:.9rem}
+  .ans.sel{outline:4px solid var(--acc);box-shadow:0 0 18px #ffd60a88}
+  .ans.sel .box{background:#fff;color:#0a1f5c}
+  .ans.dim{opacity:.3}
+  .ans .who{display:block;font-size:.8rem;font-weight:500;opacity:.95;margin-top:4px}
+  .ans.good{outline:4px solid #fff;box-shadow:0 0 22px #2ecc71}
+  .big-sec{font-size:2rem;font-weight:800;text-align:center}
+  .score{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:#00000030;margin-top:8px}
+  .score.me{border:1px solid var(--acc)}
+  .gain{color:var(--ok);font-weight:700;margin-left:8px}
+  .podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:20px 0}
+  .pod{flex:1;max-width:160px;text-align:center}
+  .pod .bar{border-radius:12px 12px 0 0;background:var(--acc);color:#0a1f5c;font-weight:800;font-size:1.6rem;display:grid;place-items:center}
+  .pod .nm{font-weight:700;margin-bottom:6px;word-break:break-word}
+  .wait{font-size:1.8rem;font-weight:800;margin:30px 0 10px}
+  .dots::after{content:'';animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .actions .btn{flex:1}
+  @media(max-width:520px){.answers,.players{grid-template-columns:1fr}.code{font-size:2.3rem}.mode b{font-size:1.3rem}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+/* ===================== CONFIG ===================== */
+// Relais publics et gratuits (MQTT sur WebSocket sécurisé). Le 2e sert de secours.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC = 'quizpotes/v3/';
+const MAX_PLAYERS = 4;
+const ANSWER_MS = 30000;          // 30 s pour répondre
+const REVEAL_MS = 6000;
+const MODES = { rapide:{ label:'Partie rapide', n:4 }, normale:{ label:'Partie normale', n:10 }, lente:{ label:'Partie lente', n:20 } };
+const COLORS = ['#e63946', '#3a86ff', '#e0a800', '#2a9d5c'];
+const SHAPES = ['▲', '◆', '●', '■'];
+
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const pts = n => n + ' pts';
+const BASE = 500, SPEED = 500;   // bonne réponse = 500 pts + jusqu'à 500 pts de rapidité
+
+/* ===================== ÉTAT LOCAL ===================== */
+let mq = null, base = '', isHost = false, myId = null, session = 0, beat = null, lastSig = '';
+const lastSeen = {};
+let S = null, screenKey = null, deadline = 0, totalMs = 1;
+let mySel = new Set(), myDone = false, myVote = false;
+let H = freshHost();
+
+function freshHost() {
+  return { code:'', players:[], phase:'lobby', mode:'normale', seq:[], step:-1, q:null,
+           answers:{}, votes:{}, skipped:false, gains:{}, qEnd:0, revealEnd:0, timer:null };
+}
+
+/* ===================== ACCUEIL ===================== */
+function showHome(msg) {
+  screenKey = 'home';
+  let saved = ''; try { saved = localStorage.getItem('qp-name') || ''; } catch {}
+  const urlCode = new URLSearchParams(location.search).get('code') || '';
+  $app.innerHTML = `
+    <div class="card center pop">
+      <h1>🧠 Quiz entre potes</h1>
+      <p class="sub">Chacun son tour, un joueur écrit une question et les autres ont 30 secondes pour répondre. De 2 à 4 joueurs.</p>
+      ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+      <label for="name">Ton pseudo</label>
+      <input id="name" maxlength="16" placeholder="Ex : Lina" value="${esc(saved)}">
+      <button id="create" class="btn big">Créer une partie</button>
+      <div class="or">— ou rejoindre avec un code —</div>
+      <div class="row">
+        <input id="code" maxlength="5" placeholder="CODE" class="code-input" value="${esc(urlCode.toUpperCase())}">
+        <button id="join" class="btn">Rejoindre</button>
+      </div>
+    </div>`;
+  const getName = () => {
+    const n = $('name').value.trim();
+    if (!n) { $('name').focus(); $('name').style.outline = '2px solid #e74c3c'; return null; }
+    try { localStorage.setItem('qp-name', n); } catch {}
+    return n;
+  };
+  $('create').onclick = () => { const n = getName(); if (n) createGame(n); };
+  $('join').onclick = () => {
+    const n = getName(); if (!n) return;
+    const c = $('code').value.trim().toUpperCase();
+    if (c.length < 4) { $('code').focus(); return; }
+    joinGame(n, c);
+  };
+  $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+}
+
+function showLoading(t) { screenKey = 'loading'; $app.innerHTML = `<div class="card center"><h2>${esc(t)}</h2><p class="sub">Patiente quelques secondes…</p></div>`; }
+
+function leave(msg) {
+  session++;
+  clearInterval(beat); clearTimeout(H.timer);
+  if (mq) {
+    try { if (isHost) pub('/all', { t:'hostgone' }); else pub('/h', { t:'bye', from:myId }); } catch {}
+    const c = mq; setTimeout(() => { try { c.end(true); } catch {} }, 300);
+  }
+  mq = null; isHost = false; myId = null; S = null; H = freshHost(); lastSig = '';
+  for (const k in lastSeen) delete lastSeen[k];
+  showHome(msg);
+}
+
+/* ===================== RÉSEAU (MQTT) ===================== */
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function pub(suffix, obj, qos = 0) { if (mq) mq.publish(base + suffix, JSON.stringify(obj), { qos }); }
+const NO_LIB = "Le jeu n'a pas pu se charger. Vérifie ta connexion internet et recharge la page.";
+
+function connectBroker(url, will) {
+  return new Promise((res, rej) => {
+    const c = mqtt.connect(url, { clientId:'qp_' + rid(), clean:true, connectTimeout:7000, reconnectPeriod:2000, keepalive:20,
+      will:{ topic:will.topic, payload:JSON.stringify(will.msg), qos:0, retain:false } });
+    const fail = e => { clearTimeout(t); c.removeListener('connect', ok); try { c.end(true); } catch {} rej(e || new Error('timeout')); };
+    const ok = () => { clearTimeout(t); c.removeListener('error', fail); res(c); };
+    const t = setTimeout(() => fail(), 8000);
+    c.once('connect', ok); c.once('error', fail);
+  });
+}
+
+/* ===================== HÔTE ===================== */
+function genCode() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = '';
+  for (let i = 0; i < 5; i++) c += a[Math.floor(Math.random() * a.length)];
+  return c;
+}
+
+async function createGame(name) {
+  const my = ++session, code = genCode();
+  showLoading('Création de la salle…');
+  if (typeof mqtt === 'undefined') return leave(NO_LIB);
+  base = TOPIC + code;
+  let c = null;
+  for (const url of BROKERS) {
+    try { c = await connectBroker(url, { topic:base + '/all', msg:{ t:'hostgone' } }); break; } catch {}
+    if (my !== session) return;
+  }
+  if (my !== session) { if (c) c.end(true); return; }
+  if (!c) return leave('Impossible de joindre le serveur de jeu. Vérifie ta connexion internet et réessaie.');
+  mq = c; isHost = true; myId = 'h_' + rid();
+  H = freshHost(); H.code = code;
+  H.players = [{ id:myId, name, score:0, connected:true }];
+  c.subscribe(base + '/h', { qos:1 });
+  c.on('message', (topic, buf) => {
+    if (my !== session) return;
+    let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+    if (!m || typeof m.from !== 'string' || m.from === myId) return;
+    lastSeen[m.from] = Date.now();
+    hostHandle(m.from, m);
+  });
+  history.replaceState(null, '', location.pathname + '?code=' + code);
+  // battement : renvoie l'état régulièrement et repère les joueurs partis
+  beat = setInterval(() => {
+    if (my !== session) return;
+    const now = Date.now(), limit = H.phase === 'lobby' ? 30000 : 15000;
+    for (const p of [...H.players]) if (p.id !== myId && p.connected && now - (lastSeen[p.id] || 0) > limit) playerLeft(p.id);
+    broadcast();
+  }, 2500);
+  broadcast();
+}
+
+const curAuthor = () => H.seq[H.step] && H.seq[H.step].author;
+const answerers = () => H.players.filter(p => p.connected && p.id !== curAuthor());
+
+function hostHandle(id, m) {
+  if (!m || typeof m !== 'object') return;
+  const p = H.players.find(x => x.id === id);
+  // un joueur qui revient après une coupure est réintégré
+  if (p && !p.connected && m.t !== 'bye') { p.connected = true; broadcast(); }
+  switch (m.t) {
+    case 'ping': break;
+    case 'bye': playerLeft(id); break;
+    case 'join': {
+      if (p) return broadcast();
+      if (H.phase !== 'lobby') return reject(id, 'La partie a déjà commencé.');
+      if (H.players.length >= MAX_PLAYERS) return reject(id, 'La salle est pleine (4 joueurs maximum).');
+      let name = String(m.name || '').trim().slice(0, 16) || 'Joueur';
+      if (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + ' ' + (H.players.length + 1);
+      H.players.push({ id, name, score:0, connected:true });
+      broadcast(); break;
+    }
+    case 'mode':
+      if (id !== myId || H.phase !== 'lobby' || !MODES[m.mode]) return;
+      H.mode = m.mode; broadcast(); break;
+    case 'start': {
+      if (id !== myId || H.phase !== 'lobby' || H.players.length < 2) return;
+      H.players.forEach(x => x.score = 0);
+      H.seq = [];
+      for (let r = 0; r < MODES[H.mode].n; r++) for (const pl of H.players) H.seq.push({ author:pl.id, round:r });
+      H.step = -1; nextTurn(); break;
+    }
+    case 'question': {
+      if (H.phase !== 'write' || id !== curAuthor()) return;
+      const q = cleanQ(m.q); if (!q) return;
+      H.q = q; H.answers = {}; H.votes = {}; H.skipped = false;
+      H.phase = 'question'; H.qEnd = Date.now() + ANSWER_MS;
+      broadcast();
+      if (!answerers().length) return endQuestion();
+      H.timer = setTimeout(endQuestion, ANSWER_MS + 250);
+      break;
+    }
+    case 'answer': {
+      if (H.phase !== 'question' || !p || id === curAuthor() || id in H.answers) return;
+      const a = [...new Set((Array.isArray(m.choices) ? m.choices : []).map(x => x | 0))]
+        .filter(x => x >= 0 && x < H.q.choices.length).sort();
+      if (!a.length) return;
+      H.answers[id] = { c:a, t:Date.now() - (H.qEnd - ANSWER_MS) }; broadcast(); checkDone(); break;
+    }
+    case 'vote': {
+      if (H.phase !== 'question' || !p || id === curAuthor()) return;
+      if (m.on) H.votes[id] = true; else delete H.votes[id];
+      broadcast(); checkDone(); break;
+    }
+    case 'replay':
+      if (id !== myId || H.phase !== 'end') return;
+      H.players = H.players.filter(x => x.connected);
+      H.players.forEach(x => x.score = 0);
+      H.phase = 'lobby'; H.seq = []; H.step = -1;
+      broadcast(); break;
+  }
+}
+
+function reject(id, msg) { pub('/c/' + id, { t:'error', msg }, 1); }
+
+function cleanQ(q) {
+  if (!q || typeof q.text !== 'string' || !Array.isArray(q.choices) || !Array.isArray(q.correct)) return null;
+  const text = q.text.trim().slice(0, 200);
+  const choices = q.choices.map(c => String(c).trim().slice(0, 80));
+  if (!text || choices.length < 2 || choices.length > 4 || choices.some(c => !c)) return null;
+  const correct = [...new Set(q.correct.map(x => x | 0))].filter(x => x >= 0 && x < choices.length).sort();
+  if (!correct.length) return null;
+  return { text, choices, correct };
+}
+
+function checkDone() {
+  const list = answerers();
+  if (!list.length) return endQuestion();
+  // tous les autres ont contesté -> question annulée
+  if (list.every(pl => H.votes[pl.id])) return endQuestion(true);
+  if (list.every(pl => pl.id in H.answers || H.votes[pl.id])) endQuestion();
+}
+
+function endQuestion(skip = false) {
+  if (H.phase !== 'question') return;
+  clearTimeout(H.timer);
+  H.skipped = skip; H.gains = {};
+  const good = H.q.correct.join(',');
+  for (const pl of H.players) {
+    if (pl.id === curAuthor()) continue;
+    let g = 0;
+    const a = H.answers[pl.id];
+    if (skip) g = pl.connected ? BASE : 0;
+    else if (a && a.c.join(',') === good) g = BASE + Math.round(SPEED * Math.max(0, 1 - a.t / ANSWER_MS));
+    H.gains[pl.id] = g; pl.score += g;
+  }
+  H.phase = 'reveal'; H.revealEnd = Date.now() + REVEAL_MS;
+  broadcast();
+  H.timer = setTimeout(nextTurn, REVEAL_MS);
+}
+
+function nextTurn() {
+  clearTimeout(H.timer);
+  do { H.step++; } while (H.step < H.seq.length && !(H.players.find(p => p.id === H.seq[H.step].author) || {}).connected);
+  if (H.step >= H.seq.length || H.players.filter(p => p.connected).length < 2) { H.phase = 'end'; broadcast(); return; }
+  H.phase = 'write'; H.q = null; broadcast();
+}
+
+function playerLeft(id) {
+  const p = H.players.find(x => x.id === id);
+  if (!p || !p.connected) return;
+  if (H.phase === 'lobby') H.players = H.players.filter(x => x.id !== id);
+  else p.connected = false;
+  broadcast();
+  if (H.phase === 'write' && id === curAuthor()) nextTurn();
+  else if (H.phase === 'question') { if (id === curAuthor()) endQuestion(); else checkDone(); }
+  else if (H.phase !== 'lobby' && H.phase !== 'end' && H.players.filter(x => x.connected).length < 2) { clearTimeout(H.timer); H.phase = 'end'; broadcast(); }
+}
+
+function publicState() {
+  const s = { code:H.code, hostId:myId, phase:H.phase, mode:H.mode,
+    players: H.players.map(p => ({ id:p.id, name:p.name, score:p.score, connected:p.connected })) };
+  if (['write', 'question', 'reveal'].includes(H.phase)) {
+    const st = H.seq[H.step], a = H.players.find(p => p.id === st.author);
+    s.cur = { key:H.step, author:st.author, authorName:a.name, round:st.round + 1, rounds:MODES[H.mode].n,
+              turn:H.step + 1, turns:H.seq.length };
+    if (H.q) { s.cur.text = H.q.text; s.cur.choices = H.q.choices; }
+    s.cur.votes = Object.keys(H.votes).length;
+    s.cur.voters = answerers().length;
+    if (H.phase === 'question') {
+      s.cur.remaining = Math.max(0, H.qEnd - Date.now());
+      s.cur.done = answerers().filter(p => p.id in H.answers).map(p => p.id);
+    }
+    if (H.phase === 'reveal') {
+      s.cur.correct = H.q.correct; s.cur.picks = Object.fromEntries(Object.entries(H.answers).map(([k, a]) => [k, a.c])); s.cur.gains = H.gains; s.cur.skipped = H.skipped;
+      s.cur.remaining = Math.max(0, H.revealEnd - Date.now());
+    }
+  }
+  return s;
+}
+
+function broadcast() {
+  const s = publicState();
+  try { pub('/all', { t:'state', s }); } catch {}
+  onState(s);
+}
+
+/* ===================== CLIENT ===================== */
+async function joinGame(name, code) {
+  const my = ++session;
+  showLoading('Connexion à la salle ' + code + '…');
+  if (typeof mqtt === 'undefined') return leave(NO_LIB);
+  base = TOPIC + code; myId = 'p_' + rid();
+  let reached = false;
+  for (const url of BROKERS) {
+    let c;
+    try { c = await connectBroker(url, { topic:base + '/h', msg:{ t:'bye', from:myId } }); }
+    catch { if (my !== session) return; continue; }
+    if (my !== session) { c.end(true); return; }
+    reached = true; mq = c;
+    let accepted = false, lastHost = Date.now();
+    c.subscribe([base + '/all', base + '/c/' + myId], { qos:1 });
+    c.on('message', (topic, buf) => {
+      if (my !== session || mq !== c) return;
+      let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+      if (m.t === 'error') return leave(m.msg);
+      if (m.t !== 'state' || !m.s || !Array.isArray(m.s.players)) return;
+      if (!m.s.players.some(p => p.id === myId)) { if (accepted) leave('Tu as été retiré de la salle (connexion perdue trop longtemps).'); return; }
+      accepted = true; lastHost = Date.now();
+      onState(m.s);
+    });
+    for (let i = 0; i < 9 && !accepted && my === session; i++) { pub('/h', { t:'join', from:myId, name }, 1); await sleep(700); }
+    if (my !== session) return;
+    if (accepted) {
+      beat = setInterval(() => {
+        if (my !== session) return;
+        pub('/h', { t:'ping', from:myId });
+        if (Date.now() - lastHost > 20000) leave("Connexion perdue avec l'hôte.");
+      }, 3000);
+      return;
+    }
+    mq = null; try { c.end(true); } catch {}
+  }
+  if (my === session) leave(reached ? "Aucune partie trouvée avec ce code. Vérifie le code, et que l'hôte a toujours la page ouverte."
+                                    : 'Impossible de joindre le serveur de jeu. Vérifie ta connexion internet et réessaie.');
+}
+
+function sendToHost(m) { if (isHost) hostHandle(myId, m); else pub('/h', { ...m, from:myId }, 1); }
+
+/* ===================== RENDU ===================== */
+function onState(s) {
+  S = s;
+  const key = s.phase + (s.cur ? ':' + s.cur.key : '');
+  const sig = JSON.stringify(s, (k, v) => k === 'remaining' ? undefined : v);
+  if (key !== screenKey) { screenKey = key; lastSig = sig; mount(s); }
+  else if (sig !== lastSig) { lastSig = sig; update(s); }
+  else if (s.cur && s.cur.remaining != null) deadline = Date.now() + s.cur.remaining;   // simple resynchro du chrono
+}
+
+const me = () => S.players.find(p => p.id === myId);
+const amHost = () => S.hostId === myId;
+const isAuthor = () => S.cur && S.cur.author === myId;
+
+function topbar(extra = '') {
+  return `<div class="topbar"><span>Salle <b>${esc(S.code)}</b> · ${esc(me() ? me().name : '')}${extra}</span>
+          <button class="btn ghost" id="quit">Quitter</button></div>`;
+}
+function bindQuit() {
+  const b = $('quit'); if (!b) return;
+  b.onclick = () => { if (b.dataset.sure) leave(); else { b.dataset.sure = 1; b.textContent = 'Sûr ? Clique encore'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Quitter'; } }, 3000); } };
+}
+function turnInfo(c) { return ` · tour ${c.round}/${c.rounds}`; }
+
+function board(s, gains) {
+  const r = [...s.players].sort((a, b) => b.score - a.score);
+  return r.map((p, i) => `<div class="score ${p.id === myId ? 'me' : ''}"><span>${i + 1}. ${esc(p.name)}${p.connected ? '' : ' <span class="tag off">parti</span>'}</span>
+    <span>${pts(p.score)}${gains && gains[p.id] ? `<span class="gain">+${gains[p.id]}</span>` : ''}</span></div>`).join('');
+}
+
+function mount(s) {
+  ({ lobby:mountLobby, write:mountWrite, question:mountQuestion, reveal:mountReveal, end:mountEnd })[s.phase](s);
+  bindQuit();
+}
+function update(s) {
+  if (s.phase === 'lobby') { mountLobby(s); bindQuit(); }
+  else if (s.phase === 'write' && !isAuthor()) { mountWrite(s); bindQuit(); }
+  else if (s.phase === 'question') updateQuestion(s);
+}
+
+/* ---------- Salon ---------- */
+function mountLobby(s) {
+  const link = location.origin + location.pathname + '?code=' + s.code;
+  const host = amHost();
+  const slots = [];
+  for (let i = 0; i < MAX_PLAYERS; i++) {
+    const p = s.players[i];
+    slots.push(p ? `<div class="pl"><span>${esc(p.name)}${p.id === myId ? ' (toi)' : ''}</span>${p.id === s.hostId ? '<span class="tag">hôte</span>' : ''}</div>`
+                 : `<div class="pl empty">En attente…</div>`);
+  }
+  const n = s.players.length, per = MODES[s.mode].n;
+  $app.innerHTML = topbar() + `
+    <div class="card center pop">
+      <div class="sub">Code de la salle</div>
+      <div class="code">${esc(s.code)}</div>
+      <button class="btn ghost" id="copy">📋 Copier le lien d'invitation</button>
+      <div class="players">${slots.join('')}</div>
+    </div>
+    <div class="card">
+      <h2>Type de partie</h2>
+      <div class="modes">${Object.entries(MODES).map(([k, m]) => `
+        <button class="mode ${s.mode === k ? 'on' : ''}" data-m="${k}" ${host ? '' : 'disabled'}>
+          <b>${m.n}</b>${m.label.replace('Partie ', '')}<div class="hint">question${m.n > 1 ? 's' : ''} chacun</div></button>`).join('')}</div>
+      <p class="hint">Chacun son tour, un joueur écrit une question à choix multiple et les autres ont 30 secondes pour répondre.
+        Il faut cocher <b>toutes</b> les bonnes réponses, et seulement elles : ça rapporte ${BASE} pts, plus jusqu'à ${SPEED} pts de bonus ⚡ si tu réponds vite.
+        Si tous les autres joueurs contestent une question, elle est annulée et chacun d'eux gagne ${BASE} pts.
+        ${n >= 2 ? `<br>Avec ${n} joueurs, la partie fait ${n * per} questions.` : ''}</p>
+      ${host
+        ? `<button class="btn big" id="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Il faut au moins 2 joueurs' : 'Lancer la partie 🚀'}</button>`
+        : `<p class="sub center" style="margin-top:16px">En attente que l'hôte lance la partie…</p>`}
+    </div>`;
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); $('copy').textContent = '✅ Lien copié !'; }
+    catch { $('copy').textContent = link; }
+  };
+  if (host) {
+    document.querySelectorAll('.mode').forEach(b => b.onclick = () => sendToHost({ t:'mode', mode:b.dataset.m }));
+    $('start').onclick = () => sendToHost({ t:'start' });
+  }
+}
+
+/* ---------- Écriture d'une question (tour d'un joueur) ---------- */
+function mountWrite(s) {
+  const c = s.cur;
+  if (!isAuthor()) {
+    $app.innerHTML = topbar(turnInfo(c)) + `
+      <div class="card center pop">
+        <div class="wait dots">${esc(c.authorName)} écrit sa question</div>
+        <p class="sub">Prépare-toi, tu auras 30 secondes pour répondre.</p>
+      </div>
+      <div class="card"><h2>Classement</h2>${board(s)}</div>`;
+    return;
+  }
+  let ch = '';
+  for (let j = 0; j < 4; j++) ch += `
+    <div class="choice-in">
+      <div class="dot" style="background:${COLORS[j]}">${SHAPES[j]}</div>
+      <input class="c" data-c="${j}" maxlength="80" placeholder="Réponse ${j + 1}${j > 1 ? ' (facultative)' : ''}">
+      <input type="checkbox" class="ok" data-c="${j}" title="Bonne réponse">
+    </div>`;
+  $app.innerHTML = topbar(turnInfo(c)) + `
+    <div class="card pop">
+      <h2>✍️ C'est ton tour !</h2>
+      <p class="sub">Écris ta question avec 2 à 4 réponses, puis coche ✅ <b>une ou plusieurs</b> bonnes réponses.
+        Les autres devront toutes les trouver.</p>
+      <textarea id="qt" maxlength="200" placeholder="Ta question…"></textarea>
+      ${ch}
+      <div id="formerr"></div>
+      <button class="btn big" id="publish">Publier ma question</button>
+    </div>
+    <div class="card"><h2>Classement</h2>${board(s)}</div>`;
+  $('qt').focus();
+  $('publish').onclick = () => {
+    const text = $('qt').value.trim();
+    const raw = [...document.querySelectorAll('.c')].map(x => x.value.trim());
+    const okRaw = [...document.querySelectorAll('.ok')].map(x => x.checked);
+    const choices = [], correct = [], errs = [];
+    raw.forEach((v, j) => { if (v) { if (okRaw[j]) correct.push(choices.length); choices.push(v); } });
+    if (!text) errs.push('Écris ta question.');
+    if (choices.length < 2) errs.push('Il faut au moins 2 réponses.');
+    if (okRaw.some((o, j) => o && !raw[j])) errs.push('Une case cochée correspond à une réponse vide.');
+    else if (!correct.length) errs.push('Coche au moins une bonne réponse ✅.');
+    $('formerr').innerHTML = errs.length ? `<div class="err">${errs.map(esc).join('<br>')}</div>` : '';
+    if (!errs.length) { $('publish').disabled = true; sendToHost({ t:'question', q:{ text, choices, correct } }); }
+  };
+}
+
+/* ---------- Question ---------- */
+function mountQuestion(s) {
+  const c = s.cur, author = isAuthor();
+  mySel = new Set(); myDone = false; myVote = false;
+  totalMs = ANSWER_MS; deadline = Date.now() + c.remaining;
+  $app.innerHTML = topbar(turnInfo(c)) + `
+    <div class="card pop">
+      <div class="topbar" style="margin:0"><span>Question de <b>${esc(c.authorName)}</b></span><span id="answered"></span></div>
+      <div class="timer"><div id="tbar" style="width:100%"></div></div>
+      <div class="big-sec" id="tsec">${Math.ceil(c.remaining / 1000)}</div>
+      <div class="qtext">${esc(c.text)}</div>
+      <p class="sub center">${author ? "C'est ta question, tu regardes les autres répondre 👀" : 'Une ou plusieurs bonnes réponses. Coche tout ce qui est juste, puis valide vite : plus tu es rapide, plus tu gagnes ⚡'}</p>
+      <div class="answers">${c.choices.map((ch, i) => `
+        <button class="ans" data-i="${i}" style="background:${COLORS[i]}" ${author ? 'disabled' : ''}>
+          <span class="box">${SHAPES[i]}</span><span>${esc(ch)}</span></button>`).join('')}</div>
+      ${author ? '' : `
+      <div class="actions">
+        <button class="btn" id="validate" disabled>Valider ma réponse</button>
+        <button class="btn flag" id="flag">🚩 Contester</button>
+      </div>
+      <p class="hint" id="flaghint">Question trop dure ou trop perso ? Si tout le monde conteste, elle est annulée et chacun gagne ${BASE} pts.</p>`}
+      <p class="hint center" id="votes"></p>
+    </div>`;
+  if (!author) {
+    document.querySelectorAll('.ans').forEach(b => b.onclick = () => {
+      if (myDone) return;
+      const i = +b.dataset.i;
+      if (mySel.has(i)) mySel.delete(i); else mySel.add(i);
+      b.classList.toggle('sel', mySel.has(i));
+      b.querySelector('.box').textContent = mySel.has(i) ? '✓' : SHAPES[i];
+      $('validate').disabled = !mySel.size;
+    });
+    $('validate').onclick = () => {
+      if (myDone || !mySel.size) return;
+      myDone = true;
+      sendToHost({ t:'answer', choices:[...mySel] });
+      document.querySelectorAll('.ans').forEach(x => { x.disabled = true; if (!x.classList.contains('sel')) x.classList.add('dim'); });
+      $('validate').disabled = true; $('validate').textContent = '✔ Réponse envoyée';
+    };
+    $('flag').onclick = () => {
+      myVote = !myVote;
+      sendToHost({ t:'vote', on:myVote });
+      $('flag').classList.toggle('on', myVote);
+      $('flag').textContent = myVote ? '🚩 Contestée (annuler)' : '🚩 Contester';
+    };
+  }
+  updateQuestion(s);
+}
+
+function updateQuestion(s) {
+  const c = s.cur;
+  deadline = Date.now() + c.remaining;
+  const el = $('answered'); if (el) el.textContent = `${c.done.length}/${c.voters} ont répondu`;
+  const v = $('votes'); if (v) v.textContent = c.votes ? `🚩 ${c.votes}/${c.voters} contestation${c.votes > 1 ? 's' : ''}` : '';
+}
+
+/* ---------- Correction ---------- */
+function mountReveal(s) {
+  const c = s.cur;
+  totalMs = REVEAL_MS; deadline = Date.now() + c.remaining;
+  const byChoice = c.choices.map(() => []);
+  for (const [id, arr] of Object.entries(c.picks)) {
+    const p = s.players.find(x => x.id === id); if (p) arr.forEach(i => byChoice[i] && byChoice[i].push(p.name));
+  }
+  let verdict;
+  if (c.skipped) verdict = `🚩 Question annulée, tout le monde a contesté ! +${BASE} pts pour chacun.`;
+  else if (isAuthor()) {
+    const good = Object.values(c.gains).filter(g => g > 0).length;
+    verdict = good ? `${good} joueur${good > 1 ? 's ont' : ' a'} trouvé ta question.` : 'Personne n\'a trouvé ta question 😈';
+  } else if (!(myId in c.picks)) verdict = '⏰ Pas de réponse validée !';
+  else verdict = c.gains[myId] ? `✅ Tout juste ! +${c.gains[myId]} pts` + (c.gains[myId] > BASE ? ` (dont +${c.gains[myId] - BASE} de rapidité ⚡)` : '') : '❌ Raté ! Il fallait cocher exactement les bonnes réponses.';
+
+  $app.innerHTML = topbar(turnInfo(c)) + `
+    <div class="card pop">
+      <div class="sub center">Question de <b>${esc(c.authorName)}</b></div>
+      <div class="qtext">${esc(c.text)}</div>
+      <div class="answers">${c.choices.map((ch, i) => {
+        const ok = c.correct.includes(i);
+        return `<div class="ans ${ok ? 'good' : 'dim'}" style="background:${COLORS[i]}">
+          <span class="box">${ok ? '✓' : SHAPES[i]}</span>
+          <span>${esc(ch)}<span class="who">${byChoice[i].length ? byChoice[i].map(esc).join(', ') : '—'}</span></span></div>`; }).join('')}</div>
+      <h2 class="center" style="margin-top:20px">${verdict}</h2>
+    </div>
+    <div class="card"><h2>Classement</h2>${board(s, c.gains)}
+      <p class="hint center">${c.turn < c.turns ? 'Tour suivant' : 'Résultats'} dans <b id="tsec">${Math.ceil(c.remaining / 1000)}</b> s…</p>
+    </div>`;
+}
+
+/* ---------- Fin ---------- */
+function mountEnd(s) {
+  const r = [...s.players].sort((a, b) => b.score - a.score);
+  const rank = p => r.filter(x => x.score > p.score).length; // ex æquo = même place
+  const medals = ['🥇', '🥈', '🥉'];
+  const order = [r[1], r[0], r[2]].filter(Boolean);
+  const h = p => [170, 120, 85][Math.min(rank(p), 2)];
+  const winners = r.filter(p => rank(p) === 0).map(p => p.name);
+  $app.innerHTML = topbar() + `
+    <div class="card center pop">
+      <h1>🏆 ${winners.map(esc).join(' et ')} ${winners.length > 1 ? 'gagnent' : 'gagne'} !</h1>
+      <div class="podium">${order.map(p => `
+        <div class="pod"><div class="nm">${medals[rank(p)] || ''} ${esc(p.name)}</div>
+        <div class="bar" style="height:${h(p)}px">${p.score}</div></div>`).join('')}</div>
+      ${r.map(p => `<div class="score ${p.id === myId ? 'me' : ''}"><span>${rank(p) + 1}. ${esc(p.name)}</span><span>${pts(p.score)}</span></div>`).join('')}
+      ${amHost() ? '<button class="btn big" id="replay">🔁 Rejouer (retour au salon)</button>'
+                 : '<p class="sub" style="margin-top:16px">L\'hôte peut relancer une partie.</p>'}
+    </div>`;
+  if (amHost()) $('replay').onclick = () => sendToHost({ t:'replay' });
+}
+
+/* ---------- Chrono ---------- */
+setInterval(() => {
+  const left = Math.max(0, deadline - Date.now());
+  const bar = $('tbar'); if (bar) bar.style.width = (left / totalMs * 100) + '%';
+  const sec = $('tsec'); if (sec) sec.textContent = Math.ceil(left / 1000);
+}, 100);
+
+window.addEventListener('pagehide', () => { try { if (mq && !isHost) pub('/h', { t:'bye', from:myId }); } catch {} });
+window.addEventListener('beforeunload', e => { if (isHost && H.phase !== 'lobby' && H.phase !== 'end') { e.preventDefault(); e.returnValue = ''; } });
+
+showHome();
+}
+</script>
+</body>
+</html>
