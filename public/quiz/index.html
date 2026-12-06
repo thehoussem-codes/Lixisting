@@ -95,7 +95,8 @@ const SHAPES = ['▲', '◆', '●', '■'];
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
-const pts = n => n + ' point' + (Math.abs(n) > 1 ? 's' : '');
+const pts = n => n + ' pts';
+const BASE = 500, SPEED = 500;   // bonne réponse = 500 pts + jusqu'à 500 pts de rapidité
 
 /* ===================== ÉTAT LOCAL ===================== */
 let mq = null, base = '', isHost = false, myId = null, session = 0, beat = null, lastSig = '';
@@ -261,7 +262,7 @@ function hostHandle(id, m) {
       const a = [...new Set((Array.isArray(m.choices) ? m.choices : []).map(x => x | 0))]
         .filter(x => x >= 0 && x < H.q.choices.length).sort();
       if (!a.length) return;
-      H.answers[id] = a; broadcast(); checkDone(); break;
+      H.answers[id] = { c:a, t:Date.now() - (H.qEnd - ANSWER_MS) }; broadcast(); checkDone(); break;
     }
     case 'vote': {
       if (H.phase !== 'question' || !p || id === curAuthor()) return;
@@ -305,8 +306,9 @@ function endQuestion(skip = false) {
   for (const pl of H.players) {
     if (pl.id === curAuthor()) continue;
     let g = 0;
-    if (skip) g = pl.connected ? 1 : 0;
-    else if (H.answers[pl.id] && H.answers[pl.id].join(',') === good) g = 1;
+    const a = H.answers[pl.id];
+    if (skip) g = pl.connected ? BASE : 0;
+    else if (a && a.c.join(',') === good) g = BASE + Math.round(SPEED * Math.max(0, 1 - a.t / ANSWER_MS));
     H.gains[pl.id] = g; pl.score += g;
   }
   H.phase = 'reveal'; H.revealEnd = Date.now() + REVEAL_MS;
@@ -347,7 +349,7 @@ function publicState() {
       s.cur.done = answerers().filter(p => p.id in H.answers).map(p => p.id);
     }
     if (H.phase === 'reveal') {
-      s.cur.correct = H.q.correct; s.cur.picks = H.answers; s.cur.gains = H.gains; s.cur.skipped = H.skipped;
+      s.cur.correct = H.q.correct; s.cur.picks = Object.fromEntries(Object.entries(H.answers).map(([k, a]) => [k, a.c])); s.cur.gains = H.gains; s.cur.skipped = H.skipped;
       s.cur.remaining = Math.max(0, H.revealEnd - Date.now());
     }
   }
@@ -466,8 +468,8 @@ function mountLobby(s) {
         <button class="mode ${s.mode === k ? 'on' : ''}" data-m="${k}" ${host ? '' : 'disabled'}>
           <b>${m.n}</b>${m.label.replace('Partie ', '')}<div class="hint">question${m.n > 1 ? 's' : ''} chacun</div></button>`).join('')}</div>
       <p class="hint">Chacun son tour, un joueur écrit une question à choix multiple et les autres ont 30 secondes pour répondre.
-        Il faut cocher <b>toutes</b> les bonnes réponses, et seulement elles, pour gagner 1 point.
-        Si tous les autres joueurs contestent une question, elle est annulée et chacun d'eux gagne 1 point.
+        Il faut cocher <b>toutes</b> les bonnes réponses, et seulement elles : ça rapporte ${BASE} pts, plus jusqu'à ${SPEED} pts de bonus ⚡ si tu réponds vite.
+        Si tous les autres joueurs contestent une question, elle est annulée et chacun d'eux gagne ${BASE} pts.
         ${n >= 2 ? `<br>Avec ${n} joueurs, la partie fait ${n * per} questions.` : ''}</p>
       ${host
         ? `<button class="btn big" id="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Il faut au moins 2 joueurs' : 'Lancer la partie 🚀'}</button>`
@@ -540,7 +542,7 @@ function mountQuestion(s) {
       <div class="timer"><div id="tbar" style="width:100%"></div></div>
       <div class="big-sec" id="tsec">${Math.ceil(c.remaining / 1000)}</div>
       <div class="qtext">${esc(c.text)}</div>
-      <p class="sub center">${author ? "C'est ta question, tu regardes les autres répondre 👀" : 'Une ou plusieurs bonnes réponses. Coche tout ce qui est juste, puis valide.'}</p>
+      <p class="sub center">${author ? "C'est ta question, tu regardes les autres répondre 👀" : 'Une ou plusieurs bonnes réponses. Coche tout ce qui est juste, puis valide vite : plus tu es rapide, plus tu gagnes ⚡'}</p>
       <div class="answers">${c.choices.map((ch, i) => `
         <button class="ans" data-i="${i}" style="background:${COLORS[i]}" ${author ? 'disabled' : ''}>
           <span class="box">${SHAPES[i]}</span><span>${esc(ch)}</span></button>`).join('')}</div>
@@ -549,7 +551,7 @@ function mountQuestion(s) {
         <button class="btn" id="validate" disabled>Valider ma réponse</button>
         <button class="btn flag" id="flag">🚩 Contester</button>
       </div>
-      <p class="hint" id="flaghint">Question trop dure ou trop perso ? Si tout le monde conteste, elle est annulée et chacun gagne 1 point.</p>`}
+      <p class="hint" id="flaghint">Question trop dure ou trop perso ? Si tout le monde conteste, elle est annulée et chacun gagne ${BASE} pts.</p>`}
       <p class="hint center" id="votes"></p>
     </div>`;
   if (!author) {
@@ -594,12 +596,12 @@ function mountReveal(s) {
     const p = s.players.find(x => x.id === id); if (p) arr.forEach(i => byChoice[i] && byChoice[i].push(p.name));
   }
   let verdict;
-  if (c.skipped) verdict = '🚩 Question annulée, tout le monde a contesté ! +1 point pour chacun.';
+  if (c.skipped) verdict = `🚩 Question annulée, tout le monde a contesté ! +${BASE} pts pour chacun.`;
   else if (isAuthor()) {
     const good = Object.values(c.gains).filter(g => g > 0).length;
     verdict = good ? `${good} joueur${good > 1 ? 's ont' : ' a'} trouvé ta question.` : 'Personne n\'a trouvé ta question 😈';
   } else if (!(myId in c.picks)) verdict = '⏰ Pas de réponse validée !';
-  else verdict = c.gains[myId] ? '✅ Tout juste ! +1 point' : '❌ Raté ! Il fallait cocher exactement les bonnes réponses.';
+  else verdict = c.gains[myId] ? `✅ Tout juste ! +${c.gains[myId]} pts` + (c.gains[myId] > BASE ? ` (dont +${c.gains[myId] - BASE} de rapidité ⚡)` : '') : '❌ Raté ! Il fallait cocher exactement les bonnes réponses.';
 
   $app.innerHTML = topbar(turnInfo(c)) + `
     <div class="card pop">
