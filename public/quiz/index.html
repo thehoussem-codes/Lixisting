@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz entre potes</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root{--bg1:#0a1f5c;--bg2:#1e56c8;--card:#ffffff14;--line:#ffd60a44;--txt:#fff;--mut:#cfdcff;--acc:#ffd60a;--ok:#2ecc71;--bad:#e74c3c}
   *{box-sizing:border-box}
@@ -82,7 +82,9 @@
 <script>
 {
 /* ===================== CONFIG ===================== */
-const PREFIX = 'quizpotes-v2-';   // préfixe des salles PeerJS
+// Relais publics et gratuits (MQTT sur WebSocket sécurisé). Le 2e sert de secours.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC = 'quizpotes/v3/';
 const MAX_PLAYERS = 4;
 const ANSWER_MS = 30000;          // 30 s pour répondre
 const REVEAL_MS = 6000;
@@ -96,10 +98,10 @@ const $ = id => document.getElementById(id);
 const pts = n => n + ' point' + (Math.abs(n) > 1 ? 's' : '');
 
 /* ===================== ÉTAT LOCAL ===================== */
-let peer = null, isHost = false, myId = null, hostConn = null, session = 0;
+let mq = null, base = '', isHost = false, myId = null, session = 0, beat = null, lastSig = '';
+const lastSeen = {};
 let S = null, screenKey = null, deadline = 0, totalMs = 1;
 let mySel = new Set(), myDone = false, myVote = false;
-const conns = {};
 let H = freshHost();
 
 function freshHost() {
@@ -146,11 +148,31 @@ function showLoading(t) { screenKey = 'loading'; $app.innerHTML = `<div class="c
 
 function leave(msg) {
   session++;
-  try { peer && peer.destroy(); } catch {}
-  for (const k in conns) delete conns[k];
-  clearTimeout(H.timer);
-  peer = null; hostConn = null; isHost = false; myId = null; S = null; H = freshHost();
+  clearInterval(beat); clearTimeout(H.timer);
+  if (mq) {
+    try { if (isHost) pub('/all', { t:'hostgone' }); else pub('/h', { t:'bye', from:myId }); } catch {}
+    const c = mq; setTimeout(() => { try { c.end(true); } catch {} }, 300);
+  }
+  mq = null; isHost = false; myId = null; S = null; H = freshHost(); lastSig = '';
+  for (const k in lastSeen) delete lastSeen[k];
   showHome(msg);
+}
+
+/* ===================== RÉSEAU (MQTT) ===================== */
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function pub(suffix, obj, qos = 0) { if (mq) mq.publish(base + suffix, JSON.stringify(obj), { qos }); }
+const NO_LIB = "Le jeu n'a pas pu se charger. Vérifie ta connexion internet et recharge la page.";
+
+function connectBroker(url, will) {
+  return new Promise((res, rej) => {
+    const c = mqtt.connect(url, { clientId:'qp_' + rid(), clean:true, connectTimeout:7000, reconnectPeriod:2000, keepalive:20,
+      will:{ topic:will.topic, payload:JSON.stringify(will.msg), qos:0, retain:false } });
+    const fail = e => { clearTimeout(t); c.removeListener('connect', ok); try { c.end(true); } catch {} rej(e || new Error('timeout')); };
+    const ok = () => { clearTimeout(t); c.removeListener('error', fail); res(c); };
+    const t = setTimeout(() => fail(), 8000);
+    c.once('connect', ok); c.once('error', fail);
+  });
 }
 
 /* ===================== HÔTE ===================== */
@@ -160,49 +182,58 @@ function genCode() {
   return c;
 }
 
-function createGame(name, tries = 0) {
+async function createGame(name) {
   const my = ++session, code = genCode();
   showLoading('Création de la salle…');
-  peer = new Peer(PREFIX + code);
-  let opened = false;
-  peer.on('open', id => {
+  if (typeof mqtt === 'undefined') return leave(NO_LIB);
+  base = TOPIC + code;
+  let c = null;
+  for (const url of BROKERS) {
+    try { c = await connectBroker(url, { topic:base + '/all', msg:{ t:'hostgone' } }); break; } catch {}
     if (my !== session) return;
-    opened = true; isHost = true; myId = id;
-    H = freshHost(); H.code = code;
-    H.players = [{ id, name, score:0, connected:true }];
-    history.replaceState(null, '', location.pathname + '?code=' + code);
+  }
+  if (my !== session) { if (c) c.end(true); return; }
+  if (!c) return leave('Impossible de joindre le serveur de jeu. Vérifie ta connexion internet et réessaie.');
+  mq = c; isHost = true; myId = 'h_' + rid();
+  H = freshHost(); H.code = code;
+  H.players = [{ id:myId, name, score:0, connected:true }];
+  c.subscribe(base + '/h', { qos:1 });
+  c.on('message', (topic, buf) => {
+    if (my !== session) return;
+    let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+    if (!m || typeof m.from !== 'string' || m.from === myId) return;
+    lastSeen[m.from] = Date.now();
+    hostHandle(m.from, m);
+  });
+  history.replaceState(null, '', location.pathname + '?code=' + code);
+  // battement : renvoie l'état régulièrement et repère les joueurs partis
+  beat = setInterval(() => {
+    if (my !== session) return;
+    const now = Date.now(), limit = H.phase === 'lobby' ? 30000 : 15000;
+    for (const p of [...H.players]) if (p.id !== myId && p.connected && now - (lastSeen[p.id] || 0) > limit) playerLeft(p.id);
     broadcast();
-  });
-  peer.on('connection', c => {
-    if (my !== session) return;
-    c.on('data', m => hostHandle(c.peer, m, c));
-    c.on('close', () => playerLeft(c.peer));
-    c.on('error', () => playerLeft(c.peer));
-  });
-  peer.on('disconnected', () => { if (my === session && peer && !peer.destroyed) peer.reconnect(); });
-  peer.on('error', e => {
-    if (my !== session) return;
-    if (e.type === 'unavailable-id' && tries < 5) { try { peer.destroy(); } catch {} createGame(name, tries + 1); }
-    else if (!opened) leave('Erreur réseau (' + e.type + '). Réessaie.');
-    else console.warn('PeerJS', e);
-  });
+  }, 2500);
+  broadcast();
 }
 
 const curAuthor = () => H.seq[H.step] && H.seq[H.step].author;
 const answerers = () => H.players.filter(p => p.connected && p.id !== curAuthor());
 
-function hostHandle(id, m, conn) {
+function hostHandle(id, m) {
   if (!m || typeof m !== 'object') return;
   const p = H.players.find(x => x.id === id);
+  // un joueur qui revient après une coupure est réintégré
+  if (p && !p.connected && m.t !== 'bye') { p.connected = true; broadcast(); }
   switch (m.t) {
+    case 'ping': break;
+    case 'bye': playerLeft(id); break;
     case 'join': {
-      if (H.phase !== 'lobby') return reject(conn, 'La partie a déjà commencé.');
-      if (H.players.length >= MAX_PLAYERS) return reject(conn, 'La salle est pleine (4 joueurs maximum).');
-      if (p) return;
+      if (p) return broadcast();
+      if (H.phase !== 'lobby') return reject(id, 'La partie a déjà commencé.');
+      if (H.players.length >= MAX_PLAYERS) return reject(id, 'La salle est pleine (4 joueurs maximum).');
       let name = String(m.name || '').trim().slice(0, 16) || 'Joueur';
       if (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + ' ' + (H.players.length + 1);
       H.players.push({ id, name, score:0, connected:true });
-      conns[id] = conn;
       broadcast(); break;
     }
     case 'mode':
@@ -246,7 +277,7 @@ function hostHandle(id, m, conn) {
   }
 }
 
-function reject(conn, msg) { if (conn) { conn.send({ t:'error', msg }); setTimeout(() => conn.close(), 400); } }
+function reject(id, msg) { pub('/c/' + id, { t:'error', msg }, 1); }
 
 function cleanQ(q) {
   if (!q || typeof q.text !== 'string' || !Array.isArray(q.choices) || !Array.isArray(q.correct)) return null;
@@ -291,7 +322,6 @@ function nextTurn() {
 }
 
 function playerLeft(id) {
-  delete conns[id];
   const p = H.players.find(x => x.id === id);
   if (!p || !p.connected) return;
   if (H.phase === 'lobby') H.players = H.players.filter(x => x.id !== id);
@@ -326,42 +356,60 @@ function publicState() {
 
 function broadcast() {
   const s = publicState();
-  for (const id in conns) { const c = conns[id]; if (c && c.open) try { c.send({ t:'state', s }); } catch {} }
+  try { pub('/all', { t:'state', s }); } catch {}
   onState(s);
 }
 
 /* ===================== CLIENT ===================== */
-function joinGame(name, code) {
+async function joinGame(name, code) {
   const my = ++session;
   showLoading('Connexion à la salle ' + code + '…');
-  peer = new Peer();
-  const fail = setTimeout(() => { if (my === session && !S) leave('Impossible de se connecter. Vérifie le code.'); }, 15000);
-  peer.on('open', id => {
-    if (my !== session) return;
-    myId = id;
-    hostConn = peer.connect(PREFIX + code, { reliable:true });
-    hostConn.on('open', () => hostConn.send({ t:'join', name }));
-    hostConn.on('data', m => {
-      if (my !== session) return;
-      if (m.t === 'state') { clearTimeout(fail); onState(m.s); }
-      else if (m.t === 'error') leave(m.msg);
+  if (typeof mqtt === 'undefined') return leave(NO_LIB);
+  base = TOPIC + code; myId = 'p_' + rid();
+  let reached = false;
+  for (const url of BROKERS) {
+    let c;
+    try { c = await connectBroker(url, { topic:base + '/h', msg:{ t:'bye', from:myId } }); }
+    catch { if (my !== session) return; continue; }
+    if (my !== session) { c.end(true); return; }
+    reached = true; mq = c;
+    let accepted = false, lastHost = Date.now();
+    c.subscribe([base + '/all', base + '/c/' + myId], { qos:1 });
+    c.on('message', (topic, buf) => {
+      if (my !== session || mq !== c) return;
+      let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+      if (m.t === 'error') return leave(m.msg);
+      if (m.t !== 'state' || !m.s || !Array.isArray(m.s.players)) return;
+      if (!m.s.players.some(p => p.id === myId)) { if (accepted) leave('Tu as été retiré de la salle (connexion perdue trop longtemps).'); return; }
+      accepted = true; lastHost = Date.now();
+      onState(m.s);
     });
-    hostConn.on('close', () => { if (my === session) leave("L'hôte a quitté la partie."); });
-  });
-  peer.on('error', e => {
+    for (let i = 0; i < 9 && !accepted && my === session; i++) { pub('/h', { t:'join', from:myId, name }, 1); await sleep(700); }
     if (my !== session) return;
-    clearTimeout(fail);
-    leave(e.type === 'peer-unavailable' ? 'Aucune partie avec ce code.' : 'Erreur réseau (' + e.type + ').');
-  });
+    if (accepted) {
+      beat = setInterval(() => {
+        if (my !== session) return;
+        pub('/h', { t:'ping', from:myId });
+        if (Date.now() - lastHost > 20000) leave("Connexion perdue avec l'hôte.");
+      }, 3000);
+      return;
+    }
+    mq = null; try { c.end(true); } catch {}
+  }
+  if (my === session) leave(reached ? "Aucune partie trouvée avec ce code. Vérifie le code, et que l'hôte a toujours la page ouverte."
+                                    : 'Impossible de joindre le serveur de jeu. Vérifie ta connexion internet et réessaie.');
 }
 
-function sendToHost(m) { if (isHost) hostHandle(myId, m, null); else if (hostConn && hostConn.open) hostConn.send(m); }
+function sendToHost(m) { if (isHost) hostHandle(myId, m); else pub('/h', { ...m, from:myId }, 1); }
 
 /* ===================== RENDU ===================== */
 function onState(s) {
   S = s;
   const key = s.phase + (s.cur ? ':' + s.cur.key : '');
-  if (key !== screenKey) { screenKey = key; mount(s); } else update(s);
+  const sig = JSON.stringify(s, (k, v) => k === 'remaining' ? undefined : v);
+  if (key !== screenKey) { screenKey = key; lastSig = sig; mount(s); }
+  else if (sig !== lastSig) { lastSig = sig; update(s); }
+  else if (s.cur && s.cur.remaining != null) deadline = Date.now() + s.cur.remaining;   // simple resynchro du chrono
 }
 
 const me = () => S.players.find(p => p.id === myId);
@@ -597,6 +645,7 @@ setInterval(() => {
   const sec = $('tsec'); if (sec) sec.textContent = Math.ceil(left / 1000);
 }, 100);
 
+window.addEventListener('pagehide', () => { try { if (mq && !isHost) pub('/h', { t:'bye', from:myId }); } catch {} });
 window.addEventListener('beforeunload', e => { if (isHost && H.phase !== 'lobby' && H.phase !== 'end') { e.preventDefault(); e.returnValue = ''; } });
 
 showHome();
